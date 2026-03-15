@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="ka">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>მანქანების გაქირავება - RentCar.ge</title>
+  <style>
+    :root {
+      --primary: #e63946;
+      --dark: #1d3557;
+      --light: #f1faee;
+      --gray: #457b9d;
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: var(--light);
+      color: var(--dark);
+      line-height: 1.6;
+    }
+    header {
+      background: var(--dark);
+      color: white;
+      padding: 1.5rem 1rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .auth-buttons button {
+      background: none;
+      border: 1px solid white;
+      color: white;
+      padding: 0.5rem 1rem;
+      border-radius: 6px;
+      cursor: pointer;
+      margin-left: 0.5rem;
+    }
+    .auth-buttons button:hover { background: rgba(255,255,255,0.1); }
+    .container { max-width: 1200px; margin: 0 auto; padding: 1.5rem; }
+    .filters {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-bottom: 2rem;
+      background: white;
+      padding: 1.2rem;
+      border-radius: 10px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+    }
+    .filters select, .filters button {
+      padding: 0.7rem 1rem;
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      font-size: 1rem;
+    }
+    .filters select { min-width: 160px; flex: 1; }
+    .filters button {
+      background: var(--primary);
+      color: white;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .filters button:hover { background: #c12e3a; }
+    .sort-group { display: flex; gap: 0.5rem; align-items: center; }
+    .sort-group select { width: auto; }
+    .cars-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 1.8rem;
+    }
+    .car-card {
+      background: white;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 6px 16px rgba(0,0,0,0.1);
+      transition: all 0.3s ease;
+    }
+    .car-card:hover {
+      transform: translateY(-10px);
+      box-shadow: 0 12px 24px rgba(0,0,0,0.15);
+    }
+    .car-card img {
+      width: 100%;
+      height: 200px;
+      object-fit: cover;
+    }
+    .car-info { padding: 1.2rem; }
+    .car-info h3 { margin-bottom: 0.6rem; font-size: 1.35rem; }
+    .price {
+      color: var(--primary);
+      font-size: 1.4rem;
+      font-weight: bold;
+      margin: 0.4rem 0;
+    }
+    .details-btn {
+      background: var(--gray);
+      color: white;
+      border: none;
+      width: 100%;
+      padding: 0.8rem;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-top: 0.8rem;
+      font-weight: 600;
+    }
+    .details-btn:hover { background: #36637d; }
+    .modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.75);
+      justify-content: center;
+      align-items: center;
+      z-index: 1000;
+      padding: 1rem;
+    }
+    .modal-content {
+      background: white;
+      max-width: 500px;
+      width: 100%;
+      border-radius: 12px;
+      padding: 1.5rem;
+      position: relative;
+    }
+    .close {
+      position: absolute;
+      top: 15px;
+      right: 20px;
+      font-size: 2rem;
+      cursor: pointer;
+      color: #444;
+    }
+    .modal-img {
+      width: 100%;
+      height: 320px;
+      object-fit: cover;
+      border-radius: 8px;
+    }
+    .modal-body { padding: 1rem 0; }
+    .auth-form input {
+      width: 100%;
+      padding: 0.8rem;
+      margin: 0.5rem 0;
+      border: 1px solid #ddd;
+      border-radius: 6px;
+    }
+    .auth-form button {
+      width: 100%;
+      padding: 0.8rem;
+      background: var(--primary);
+      color: white;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .auth-form button:hover { background: #c12e3a; }
+    .auth-form p { margin: 1rem 0; text-align: center; }
+    .auth-toggle { color: var(--primary); cursor: pointer; }
+    .loading { text-align: center; font-size: 1.4rem; padding: 4rem 0; color: #555; }
+    @media (max-width: 768px) {
+      .filters { flex-direction: column; }
+      .filters select { width: 100%; }
+      header { flex-direction: column; gap: 1rem; }
+      .auth-buttons { display: flex; gap: 0.5rem; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>მანქანების გაქირავება</h1>
+    <p>იპოვე შენი იდეალური ავტომობილი</p>
+  </div>
+  <div class="auth-buttons">
+    <button id="loginBtn">შესვლა</button>
+    <button id="registerBtn">რეგისტრაცია</button>
+    <button id="logoutBtn" style="display:none;">გამოსვლა</button>
+  </div>
+</header>
+
+<div class="container">
+  <div class="filters">
+    <select id="cityFilter">
+      <option value="">ყველა ქალაქი</option>
+    </select>
+    <select id="capacityFilter">
+      <option value="">ყველა ტევადობა</option>
+      <option value="2">2 ადგილი</option>
+      <option value="4">4 ადგილი</option>
+      <option value="5">5 ადგილი</option>
+      <option value="7">7+ ადგილი</option>
+    </select>
+    <div class="sort-group">
+      <label>დალაგება:</label>
+      <select id="sortFilter">
+        <option value="">ჩვეულებრივი</option>
+        <option value="price-asc">ფასი: დაბლიდან</option>
+        <option value="price-desc">ფასი: მაღლიდან</option>
+      </select>
+    </div>
+    <button id="searchBtn">ძებნა</button>
+  </div>
+
+  <div id="loading" class="loading">მანქანების ჩატვირთვა...</div>
+  <div id="carsGrid" class="cars-grid"></div>
+</div>
+
+
+<div id="carModal" class="modal">
+  <div class="modal-content">
+    <span class="close">&times;</span>
+    <img id="modalImg" class="modal-img" alt="მანქანა">
+    <div class="modal-body">
+      <h2 id="modalTitle"></h2>
+      <p class="price" id="modalPrice"></p>
+      <p><strong>წელი:</strong> <span id="modalYear"></span></p>
+      <p><strong>ტევადობა:</strong> <span id="modalCapacity"></span> ადგილი</p>
+      <p><strong>ქალაქი:</strong> <span id="modalCity"></span></p>
+      <p id="modalExtra"></p>
+    </div>
+  </div>
+</div>
+
+
+<div id="authModal" class="modal">
+  <div class="modal-content auth-form">
+    <span class="close">&times;</span>
+    <h2 id="authTitle">შესვლა</h2>
+    <form id="authForm">
+      <input type="text" id="username" placeholder="მომხმარებლის სახელი" required>
+      <input type="password" id="password" placeholder="პაროლი" required>
+      <input type="email" id="email" placeholder="ელ.ფოსტა" style="display:none;">
+      <button type="submit">შესვლა</button>
+      <p>ჯერ არ ხარ დარეგისტრირებული? <span class="auth-toggle" onclick="toggleAuthForm('register')">რეგისტრაცია</span></p>
+    </form>
+  </div>
+</div>
+
+<script>
+const API_BASE = "https://rentcar.stepprojects.ge/api";
+const carsGrid = document.getElementById("carsGrid");
+const loading = document.getElementById("loading");
+const citySelect = document.getElementById("cityFilter");
+const capacitySelect = document.getElementById("capacityFilter");
+const sortSelect = document.getElementById("sortFilter");
+const searchBtn = document.getElementById("searchBtn");
+const carModal = document.getElementById("carModal");
+const authModal = document.getElementById("authModal");
+const loginBtn = document.getElementById("loginBtn");
+const registerBtn = document.getElementById("registerBtn");
+const logoutBtn = document.getElementById("logoutBtn");
+const authForm = document.getElementById("authForm");
+const authTitle = document.getElementById("authTitle");
+const usernameInput = document.getElementById("username");
+const passwordInput = document.getElementById("password");
+const emailInput = document.getElementById("email");
+let allCars = [];
+
+function updateAuthUI() {
+  const token = localStorage.getItem("token");
+  if (token) {
+    loginBtn.style.display = "none";
+    registerBtn.style.display = "none";
+    logoutBtn.style.display = "inline-block";
+  } else {
+    loginBtn.style.display = "inline-block";
+    registerBtn.style.display = "inline-block";
+    logoutBtn.style.display = "none";
+  }
+}
+
+async function login(username, password) {
+  try {
+    const res = await fetch(`${API_BASE}/auth/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username, password })
+    });
+    if (!res.ok) throw new Error("არასწორი მონაცემები");
+    const data = await res.json();
+    localStorage.setItem("token", data.token);
+    alert("წარმატებით შეხვედით!");
+    authModal.style.display = "none";
+    updateAuthUI();
+  } catch(e) {
+    alert("შეცდომა: " + e.message);
+  }
+}
+
+async function register(username, email, password) {
+  try {
+    const res = await fetch(`${API_BASE}/auth/register`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ username, email, password })
+    });
+    if (!res.ok) throw new Error("რეგისტრაციის შეცდომა");
+    alert("წარმატებით დარეგისტრირდით! გთხოვთ, შეხვიდეთ.");
+    toggleAuthForm("login");
+  } catch(e) {
+    alert("შეცდომა: " + e.message);
+  }
+}
+
+function toggleAuthForm(mode) {
+  authTitle.textContent = mode === "login" ? "შესვლა" : "რეგისტრაცია";
+  authForm.querySelector("button").textContent = mode === "login" ? "შესვლა" : "რეგისტრაცია";
+  emailInput.style.display = mode === "login" ? "none" : "block";
+  authForm.querySelector(".auth-toggle").textContent = mode === "login" ? "რეგისტრაცია" : "შესვლა";
+  authForm.querySelector(".auth-toggle").onclick = () => toggleAuthForm(mode === "login" ? "register" : "login");
+}
+
+authForm.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const username = usernameInput.value.trim();
+  const password = passwordInput.value.trim();
+  const email = emailInput.value.trim();
+  
+  if (authTitle.textContent === "შესვლა") {
+    await login(username, password);
+  } else {
+    await register(username, email, password);
+  }
+});
+
+loginBtn.addEventListener("click", () => {
+  toggleAuthForm("login");
+  authModal.style.display = "flex";
+});
+
+registerBtn.addEventListener("click", () => {
+  toggleAuthForm("register");
+  authModal.style.display = "flex";
+});
+
+logoutBtn.addEventListener("click", () => {
+  localStorage.removeItem("token");
+  updateAuthUI();
+  alert("გამოხვედით!");
+});
+
+async function loadCities() {
+  try {
+    const res = await fetch(`${API_BASE}/Car/cities`);
+    const cities = await res.json();
+    const uniqueCities = [...new Set(
+      cities.filter(c => c && typeof c === 'string' && c.trim().length >= 3 && /[\u10A0-\u10FF]/.test(c))
+    )].sort();
+    uniqueCities.forEach(city => {
+      const opt = document.createElement("option");
+      opt.value = city;
+      opt.textContent = city;
+      citySelect.appendChild(opt);
+    });
+  } catch(e) {
+    console.error("ქალაქები ვერ ჩაიტვირთა", e);
+  }
+}
+
+async function loadCars() {
+  loading.style.display = "block";
+  carsGrid.innerHTML = "";
+  let url = `${API_BASE}/Car/paginated?pageIndex=1&pageSize=30`;
+  const city = citySelect.value.trim();
+  const cap = capacitySelect.value;
+  if (city) url += `&city=${encodeURIComponent(city)}`;
+  if (cap) url += `&capacity=${cap}`;
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`შეცდომა: ${res.status}`);
+    const data = await res.json();
+    allCars = data.data || [];
+    if (allCars.length === 0) {
+      carsGrid.innerHTML = "<p style='grid-column:1/-1;text-align:center;padding:4rem;'>მანქანები არ მოიძებნა</p>";
+    } else {
+      renderSortedCars();
+    }
+  } catch(e) {
+    console.error(e);
+    carsGrid.innerHTML = "<p style='grid-column:1/-1;text-align:center;color:red;'>შეცდომა: " + e.message + "</p>";
+  } finally {
+    loading.style.display = "none";
+  }
+}
+
+function renderSortedCars() {
+  carsGrid.innerHTML = "";
+  let sorted = [...allCars];
+  const sortVal = sortSelect.value;
+  if (sortVal === "price-asc") {
+    sorted.sort((a,b) => a.price - b.price);
+  } else if (sortVal === "price-desc") {
+    sorted.sort((a,b) => b.price - a.price);
+  }
+  sorted.forEach(car => renderCar(car));
+}
+
+function renderCar(car) {
+  const card = document.createElement("div");
+  card.className = "car-card";
+  const img = car.imageUrl1 || "https://via.placeholder.com/300x200?text=ფოტო+არ+არის";
+  card.innerHTML = `
+    <img src="${img}" alt="${car.brand} ${car.model}" loading="lazy">
+    <div class="car-info">
+      <h3>${car.brand} ${car.model}</h3>
+      <div class="price">${car.price} ₾ / დღე</div>
+      <p>${car.year} წელი • ${car.capacity} ადგილი • ${car.city}</p>
+      <button class="details-btn" data-id="${car.id}">დეტალურად</button>
+    </div>
+  `;
+  card.querySelector(".details-btn").addEventListener("click", () => showCarDetails(car));
+  carsGrid.appendChild(card);
+}
+
+function showCarDetails(car) {
+  document.getElementById("modalImg").src = car.imageUrl1 || "https://via.placeholder.com/800x320?text=ფოტო+არ+არის";
+  document.getElementById("modalTitle").textContent = `${car.brand} ${car.model}`;
+  document.getElementById("modalPrice").textContent = `${car.price} ₾ / დღე`;
+  document.getElementById("modalYear").textContent = car.year;
+  document.getElementById("modalCapacity").textContent = car.capacity;
+  document.getElementById("modalCity").textContent = car.city;
+  let extra = "";
+  if (car.imageUrl2) extra += `<img src="${car.imageUrl2}" style="width:48%; margin:1%;" alt="დამატებითი">`;
+  if (car.imageUrl3) extra += `<img src="${car.imageUrl3}" style="width:48%; margin:1%;" alt="დამატებითი">`;
+  document.getElementById("modalExtra").innerHTML = extra || "<p>დამატებითი ფოტოები არ არის</p>";
+  carModal.style.display = "flex";
+}
+
+searchBtn.addEventListener("click", loadCars);
+sortSelect.addEventListener("change", renderSortedCars);
+carModal.querySelector(".close").addEventListener("click", () => carModal.style.display = "none");
+authModal.querySelector(".close").addEventListener("click", () => authModal.style.display = "none");
+window.addEventListener("click", e => {
+  if (e.target === carModal) carModal.style.display = "none";
+  if (e.target === authModal) authModal.style.display = "none";
+});
+
+
+updateAuthUI();
+loadCities();
+loadCars();
+</script>
+</body>
+</html>
